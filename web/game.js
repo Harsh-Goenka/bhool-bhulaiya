@@ -104,7 +104,7 @@ function makeRenderer() {
   renderer.toneMappingExposure = 1.12;
 }
 makeRenderer();
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 60); const camLook = new THREE.Vector3();
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 90); const camLook = new THREE.Vector3();
 addEventListener('resize', () => { renderer.setSize(window.innerWidth, window.innerHeight, false); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); heroCam.aspect = camera.aspect; heroCam.updateProjectionMatrix(); });
 
 // ---------------------------------------------------------------- loading
@@ -377,6 +377,8 @@ function buildLevel() {
     if (x === n - 1 && !open(c, 1)) walls.push({ p: p.clone().add(_v.set(C / 2, 0, 0)), rot: Math.PI / 2, c, d: 1 });
     if (y === n - 1 && !open(c, 2)) walls.push({ p: p.clone().add(_v.set(0, 0, C / 2)), rot: 0, c, d: 2 });
   }
+  roomBoxes = []; chest = null; exitDir = edgeDirOf(L.exit);
+  for (let i = walls.length - 1; i >= 0; i--) if (walls[i].c === L.exit && walls[i].d === exitDir) walls.splice(i, 1);
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
   const wallIM = new THREE.InstancedMesh(new THREE.BoxGeometry(C, WH, WT), M.wall, walls.length);
   walls.forEach((w, i) => { q.setFromAxisAngle(AX.U, w.rot); mtx.compose(_v.set(w.p.x, WH / 2, w.p.z), q, one); wallIM.setMatrixAt(i, mtx);
@@ -456,21 +458,111 @@ function buildLevel() {
       sk.rotation.y = Math.atan2(-dv.x, -dv.z) + yaw; scene.add(sk);
     });
   });
-  // exit: treasure chest against a wall of the exit cell
-  const es = [0, 1, 2, 3].find((k) => !open(L.exit, k)) ?? 0; const ev = new THREE.Vector3(DIRS[es][0], 0, DIRS[es][1]);
-  exitPos = cpos(L.exit).add(ev.clone().multiplyScalar(C / 2 - WT / 2 - 0.6));
-  chest = new THREE.Group(); chest.position.copy(exitPos); chest.rotation.y = Math.atan2(-ev.x, -ev.z);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 0.62), M.wood); body.position.y = 0.28; chest.add(body);
-  [-0.32, 0.32].forEach((x) => { const band = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.57, 0.64), M.gold); band.position.set(x, 0.28, 0); chest.add(band); });
-  const lock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.05), M.gold); lock.position.set(0, 0.42, 0.33); chest.add(lock);
-  chestLid = new THREE.Group(); chestLid.position.set(0, 0.55, -0.31); const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 1.0, 16, 1, false, 0, Math.PI), M.wood);
-  lid.rotation.z = Math.PI / 2; lid.rotation.y = 0; lid.position.set(0, 0, 0.31); chestLid.add(lid); chest.add(chestLid);
-  chestGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(255,220,120,1)', 'rgba(255,170,40,0)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }));
-  chestGlow.position.y = 0.7; chestGlow.scale.setScalar(2.2); chest.add(chestGlow);
-  const cl = new THREE.PointLight(0xffc860, 6, 5, 1.8); cl.position.set(0, 1.2, 0.5); chest.add(cl);
-  scene.add(chest);
+  // exit: a grand hall beyond the exit cell (falls back to a chest in the cell if the exit is not on the edge)
+  hall = null; G.chestOpen = false;
+  if (exitDir >= 0) buildHall(addBox);
+  else {
+    const es = [0, 1, 2, 3].find((k) => !open(L.exit, k)) ?? 0; const ev = new THREE.Vector3(DIRS[es][0], 0, DIRS[es][1]);
+    exitPos = cpos(L.exit).add(ev.clone().multiplyScalar(C / 2 - WT / 2 - 0.6));
+    makeChest(exitPos, Math.atan2(-ev.x, -ev.z));
+  }
   scene.add(veer, lantern, chalkStick);
 }
+
+// ---------------------------------------------------------------- grand exit hall: a giant painting split across the gate to the next level
+const PAINTINGS = [
+  { img: 'img/paint_1.jpg', aspect: 0.5625, title: 'The Drowned King', line: 'He has guarded this gate for a thousand years.' },
+  { img: 'img/paint_2.jpg', aspect: 0.8, title: 'The Veiled Queen', line: 'No one has seen her face and lived.' },
+  { img: 'img/paint_3.jpg', aspect: 0.5625, title: 'The Waiting Bones', line: 'He sat down to rest. That was long ago.' },
+  { img: 'img/paint_4.jpg', aspect: 0.5586, title: 'The Last Prayer', line: 'They climbed over each other to reach the light.' },
+  { img: 'img/paint_5.jpg', aspect: 0.5612, title: 'The Chained Souls', line: 'The skulls still swing when no wind blows.' },
+];
+const paintingOf = (lvl) => PAINTINGS[(lvl - 1) % PAINTINGS.length];
+const hasChest = (lvl) => lvl === 1 || (L.seed % 3) !== 0;
+let hall = null, roomBoxes = [], exitDir = -1;
+function edgeDirOf(c) { const x = c % n, y = Math.floor(c / n); return [0, 1, 2, 3].find((k) => !open(c, k) && ((k === 0 && y === 0) || (k === 1 && x === n - 1) || (k === 2 && y === n - 1) || (k === 3 && x === 0))) ?? -1; }
+function makeChest(pos, rotY) {
+chest = new THREE.Group(); chest.position.copy(pos); chest.rotation.y = rotY;
+const body = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 0.62), M.wood); body.position.y = 0.28; chest.add(body);
+[-0.32, 0.32].forEach((x) => { const band = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.57, 0.64), M.gold); band.position.set(x, 0.28, 0); chest.add(band); });
+const lock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.05), M.gold); lock.position.set(0, 0.42, 0.33); chest.add(lock);
+chestLid = new THREE.Group(); chestLid.position.set(0, 0.55, -0.31); const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 1.0, 16, 1, false, 0, Math.PI), M.wood);
+lid.rotation.z = Math.PI / 2; lid.rotation.y = 0; lid.position.set(0, 0, 0.31); chestLid.add(lid); chest.add(chestLid);
+chestGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(255,220,120,1)', 'rgba(255,170,40,0)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }));
+chestGlow.position.y = 0.7; chestGlow.scale.setScalar(2.2); chest.add(chestGlow);
+const cl = new THREE.PointLight(0xffc860, 6, 5, 1.8); cl.position.set(0, 1.2, 0.5); chest.add(cl);
+scene.add(chest);}
+function buildHall(addBox) {
+  const P = paintingOf(1), HW = 11, D = 24, RH = 14;
+  const f = DIRS[exitDir], O = cpos(L.exit).add(new THREE.Vector3(f[0] * C / 2, 0, f[1] * C / 2));
+  const toW = (lx, lz) => new THREE.Vector3(O.x + f[1] * lx + f[0] * lz, 0, O.z - f[0] * lx + f[1] * lz);
+  const grp = new THREE.Group(); grp.position.copy(O); grp.rotation.y = Math.atan2(f[0], f[1]); scene.add(grp);
+  const box = (x0, x1, z0, z1) => { const a = toW(x0, z0), b = toW(x1, z1); const bb = [Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z)]; roomBoxes.push(bb); addBox(...bb); };
+  const wm = (w, h) => { const m = M.wall.clone(); ['map', 'normalMap', 'roughnessMap'].forEach((k) => { m[k] = m[k].clone(); m[k].repeat.set(w / 2, h / 2); m[k].needsUpdate = true; }); return m; };
+  const slab = (w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat || wm(Math.max(w, d), h)); m.position.set(x, y, z); grp.add(m); return m; };
+  const OW = C / 2 - PIL / 2;          // half width of the doorway from the maze
+  // floor, ceiling, walls
+  const fm = M.floor.clone(); ['map', 'normalMap', 'roughnessMap'].forEach((k) => { fm[k] = fm[k].clone(); fm[k].repeat.set(HW * 2 / 3, D / 3); fm[k].needsUpdate = true; });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, D), fm); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.002, D / 2); grp.add(fl);
+  const cm = M.ceil.clone(); cm.map = cm.map.clone(); cm.map.repeat.set(HW / 2, D / 4); cm.map.needsUpdate = true;
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, D), cm); ce.rotation.x = Math.PI / 2; ce.position.set(0, RH, D / 2); grp.add(ce);
+  const carpet = new THREE.Mesh(new THREE.PlaneGeometry(3.2, D - 3), new THREE.MeshStandardMaterial({ color: 0x5a1010, roughness: 0.95 })); carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.01, (D - 3) / 2); grp.add(carpet);
+  [-1, 1].forEach((sd) => {
+    slab(HW - OW, RH, 0.8, sd * (OW + (HW - OW) / 2), RH / 2, 0.4); box(sd > 0 ? OW : -HW, sd > 0 ? HW : -OW, 0, 0.8);   // front wall
+    slab(0.8, RH, D, sd * (HW + 0.4), RH / 2, D / 2); box(sd > 0 ? HW : -HW - 0.8, sd > 0 ? HW + 0.8 : -HW, 0, D);        // side walls
+    (sd > 0 ? [3.5, 18.5] : [5, 11, 17]).forEach((z) => { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, RH, 14), M.pillar); col.position.set(sd * (HW - 1.3), RH / 2, z); grp.add(col);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.6, 2.0), M.arch); cap.position.set(sd * (HW - 1.3), RH - 0.3, z); grp.add(cap);
+      box(sd * (HW - 1.3) - 0.9, sd * (HW - 1.3) + 0.9, z - 0.9, z + 0.9); });
+  });
+  slab(OW * 2, RH - WH, 0.8, 0, WH + (RH - WH) / 2, 0.4);                  // over the doorway
+  // the grand gate to the next level: carved iron double doors with gold bands
+  const GH = 10, GW = 7, GZ = D - 0.5;
+  [-1, 1].forEach((sd) => { const w = HW - GW / 2; slab(w, RH, 1, sd * (GW / 2 + w / 2), RH / 2, D + 0.5); box(sd > 0 ? GW / 2 : -HW, sd > 0 ? HW : -GW / 2, D, D + 1); });
+  slab(GW, RH - GH, 1, 0, GH + (RH - GH) / 2, D + 0.5);
+  const light = new THREE.Mesh(new THREE.PlaneGeometry(GW, GH), new THREE.MeshBasicMaterial({ color: 0xfff1d0 })); light.position.set(0, GH / 2, D + 2.6); light.rotation.y = Math.PI; grp.add(light);
+  [-1, 1].forEach((sd) => { slab(1, GH, 3, sd * (GW / 2 + 0.5), GH / 2, D + 1.5); });
+  box(-GW / 2, GW / 2, D - 0.2, D + 3);
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x2b201a, metalness: 0.55, roughness: 0.5 });
+  const doors = [];
+  [1, -1].forEach((sd) => {
+    const hinge = new THREE.Group(); hinge.position.set(sd * GW / 2, 0, GZ); grp.add(hinge);
+    const lw = GW / 2, leaf = new THREE.Group(); leaf.position.x = -sd * lw / 2; hinge.add(leaf);
+    const slabM = new THREE.Mesh(new THREE.BoxGeometry(lw, GH, 0.3), doorMat); slabM.position.y = GH / 2; leaf.add(slabM);
+    [0.2, 0.5, 0.8].forEach((k) => { const band = new THREE.Mesh(new THREE.BoxGeometry(lw, 0.22, 0.4), M.gold); band.position.y = GH * k; leaf.add(band); });
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.18, GH, 0.42), M.gold); edge.position.set(-sd * (lw / 2 - 0.09), GH / 2, 0); leaf.add(edge);
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) { const st = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), M.gold); st.position.set((c - 1) * lw * 0.28, 1.1 + r * 1.6, -0.18); leaf.add(st); }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 20), M.gold); ring.position.set(-sd * (lw / 2 - 0.55), GH * 0.42, -0.28); leaf.add(ring);
+    doors.push({ hinge, sd });
+  });
+  // the hall's giant painting on the left wall
+  const tex = new THREE.TextureLoader().load(P.img); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const PH = 11, PW = PH * P.aspect, PZ = 11;
+  const pm = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.8 });
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), pm); pic.position.set(HW - 0.06, 1.6 + PH / 2, PZ); pic.rotation.y = -Math.PI / 2; grp.add(pic);
+  slab(0.3, PH + 0.9, 0.45, HW - 0.15, 1.6 + PH / 2, PZ - PW / 2 - 0.22, M.gold); slab(0.3, PH + 0.9, 0.45, HW - 0.15, 1.6 + PH / 2, PZ + PW / 2 + 0.22, M.gold);
+  slab(0.3, 0.45, PW + 0.9, HW - 0.15, 1.6 + PH + 0.22, PZ, M.gold); slab(0.3, 0.45, PW + 0.9, HW - 0.15, 1.6 - 0.22, PZ, M.gold);
+  const picLight = new THREE.SpotLight(0xfff0d8, 260, 30, 0.6, 0.7, 1.2); picLight.position.set(-2, RH - 1, PZ); picLight.target.position.set(HW, 1.6 + PH / 2, PZ); grp.add(picLight, picLight.target);
+  // gold frame around the gate
+  const fr = 0.45; slab(GW + fr * 2, fr, 0.6, 0, GH + fr / 2, GZ - 0.2, M.gold); [-1, 1].forEach((sd) => slab(fr, GH + fr, 0.6, sd * (GW / 2 + fr / 2), (GH + fr) / 2, GZ - 0.2, M.gold));
+  slab(GW + 3, 0.35, 2.4, 0, 0.17, GZ - 1.3, M.arch);                      // step in front of the gate
+  // tall fire bowls either side of the gate
+  const flame = glowTexture('rgba(255,200,110,1)', 'rgba(255,90,20,0)'), fires = [];
+  [-1, 1].forEach((sd) => {
+    const x = sd * (GW / 2 + 2.4), z = D - 2.6;
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 2.6, 8), M.iron); stand.position.set(x, 1.3, z); grp.add(stand);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.35, 0.5, 14), M.gold); bowl.position.set(x, 2.8, z); grp.add(bowl);
+    const fs = new THREE.Sprite(new THREE.SpriteMaterial({ map: flame, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); fs.position.set(x, 3.6, z); fs.scale.set(1.6, 2.4, 1); grp.add(fs);
+    const pl = new THREE.PointLight(0xffa868, 70, 30, 1.3); pl.position.set(x, 4.2, z); grp.add(pl); fires.push({ fs, pl, ph: sd * 3 });
+    box(x - 0.5, x + 0.5, z - 0.5, z + 0.5);
+  });
+  const mid = new THREE.PointLight(0xc8b0ff, 30, 30, 1.4); mid.position.set(0, RH - 2, D / 2); grp.add(mid);
+  const paintLight = new THREE.SpotLight(0xfff0d8, 220, 40, 0.45, 0.6, 1.2); paintLight.position.set(0, RH - 1, D - 12); paintLight.target.position.set(0, GH / 2, GZ); grp.add(paintLight, paintLight.target);
+  // optional chest on the step
+  if (hasChest(1)) makeChest(toW(-GW / 2 - 3.2, D - 7), grp.rotation.y + Math.PI * 0.8);
+  exitPos = toW(0, GZ - 2.2);
+  hall = { O, f, D, doors, fires, light, P, open: 0, chestPos: null };
+}
+const inHall = () => hall && ((G.pos.x - hall.O.x) * hall.f[0] + (G.pos.y - hall.O.z) * hall.f[1]) > 0.6;
 
 // ---------------------------------------------------------------- gameplay state
 const G = { playing: false, paused: false, pos: new THREE.Vector2(), yaw: 0, camYaw: 0, oil: 0, oilMax: 0, marks: 0, time: 0, path: [], pathT: 0, stepT: 0, heartT: 0, compassT: 0, freeCompass: true, lookIdle: 9, won: false, chestAnim: 0, speed: 0, mapT: 0 };
@@ -481,8 +573,7 @@ function startLevel() {
   const s = cpos(L.start), nx = cpos(L.path[1]);
   G.pos.set(s.x, s.z); const dir = nx.clone().sub(s);
   G.yaw = Math.atan2(dir.x, dir.z); G.camYaw = G.yaw;
-  G.oilMax = G.oil = L.oilMinutes * 60 * OIL_SCALE; G.marks = L.marks; G.time = 0; G.path = [[s.x, s.z]]; G.won = false; G.chestAnim = 0; G.freeCompass = true; G.compassT = 0; G.lookIdle = 9; G.mapT = 0;
-  chestLid.rotation.x = 0;
+  G.oilMax = G.oil = L.oilMinutes * 60 * OIL_SCALE; G.marks = L.marks; G.time = 0; G.path = [[s.x, s.z]]; G.won = false; G.chestAnim = 0; G.chestBonus = 0; G.freeCompass = true; G.compassT = 0; G.lookIdle = 9; G.mapT = 0;
   $('chalkBadge').textContent = G.marks; $('hintBadge').textContent = '1'; $('hCompassTag').textContent = 'Free';
   $('lvlname').textContent = 'Chapter 1 · Level 1';
   stick.id = look.id = null; stick.x = stick.y = 0; $('knob').style.transform = 'translate(-50%,-50%)';
@@ -493,8 +584,7 @@ function startLevel() {
 // circle vs boxes
 function collide(p) {
   const cx = Math.round(p.x / C), cz = Math.round(p.y / C);
-  if (cx < 0 || cz < 0 || cx >= n || cz >= n) return;
-  const list = cellBoxes[cz * n + cx], r = 0.3;
+  const list = (cx < 0 || cz < 0 || cx >= n || cz >= n) ? roomBoxes : cellBoxes[cz * n + cx], r = 0.3;
   for (let it = 0; it < 2; it++) for (const b of list) {
     const qx = Math.max(b[0], Math.min(p.x, b[1])), qz = Math.max(b[2], Math.min(p.y, b[3]));
     const dx = p.x - qx, dz = p.y - qz, d2 = dx * dx + dz * dz;
@@ -617,19 +707,26 @@ function drawMinimap() {
 
 // ---------------------------------------------------------------- win / lose
 function win() {
-  G.won = true; sfx.chest(); vib([40, 60, 40]);
+  G.won = true; if (hall) play('door', 1) || sfx.chest(); else sfx.chest(); vib([40, 60, 40]);
   const stars = G.oil / G.oilMax > 0.5 ? 3 : G.oil / G.oilMax > 0.2 ? 2 : 1;
   const coins = 80 + 20 * stars + 5 * G.marks;
   save.coins += coins; if (stars === 3) save.souls += 1; save.stars[1] = Math.max(save.stars[1] || 0, stars); persist();
   setTimeout(() => {
     $('winStars').innerHTML = [0, 1, 2].map((k) => STAR(k < stars, 'calc(var(--u)*8)')).join('');
     $('wTime').textContent = fmt(G.time); $('wOil').textContent = `${Math.round((G.oil / G.oilMax) * 100)}%`; $('wMarks').textContent = `${G.marks} · +${5 * G.marks}`; $('wCoins').textContent = `+${coins}`;
-    $('chestName').textContent = ['WOODEN CHEST', 'IRON CHEST', 'BONE CHEST'][stars - 1] + (stars === 3 ? ' · +1 SOUL' : '');
+    const P = paintingOf(1); $('chestName').textContent = P.title.toUpperCase();
+    $('chestNote').textContent = (G.chestBonus ? `Chest found · +${G.chestBonus} coins` : hasChest(1) ? 'You missed the chest in this hall' : 'No chest in this hall') + (stars === 3 ? ' · +1 soul' : '');
     const walked = G.path.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - G.path[i - 1][0], p[1] - G.path[i - 1][1]) : 0), 0) / C;
     $('wPathTxt').textContent = `You walked ${Math.round(walked)} tiles. The shortest route was ${L.path.length - 1}.`;
-    drawChest(); animatePath(); G.lastCoins = coins; $('wDouble').disabled = false; $('wDouble').style.opacity = 1;
+    drawPainting(); animatePath(); G.lastCoins = coins; $('wDouble').disabled = false; $('wDouble').style.opacity = 1;
     openModal('mWin');
-  }, 1400);
+  }, hall ? 2600 : 1400);
+}
+function drawPainting() {
+  const cv = $('chestCanvas'), g = cv.getContext('2d'), im = new Image();
+  im.onload = () => { g.clearRect(0, 0, cv.width, cv.height); const pad = 14, w = cv.width - pad * 2, h = cv.height - pad * 2, s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s;
+    g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, pad, pad, w, h); g.strokeStyle = '#c98a3a'; g.lineWidth = 8; g.strokeRect(pad - 4, pad - 4, w + 8, h + 8); g.strokeStyle = '#5a3a14'; g.lineWidth = 2; g.strokeRect(pad + 2, pad + 2, w - 4, h - 4); };
+  im.src = paintingOf(1).img;
 }
 function drawChest() {
   const cv = $('chestCanvas'), g = cv.getContext('2d'); g.clearRect(0, 0, 320, 300);
@@ -703,9 +800,18 @@ function update(dt) {
   lanternLight.intensity = 6 + 9 * Math.max(frac, 0.15) + Math.sin(G.time * 20) * 0.25;
   if (frac < 0.2) { G.heartT -= dt; if (G.heartT <= 0) { sfx.heart(); G.heartT = 1.6 + frac * 4; } }
   if (G.oil <= 0 && !G.won) { lampDied(); return; }
-  // reach the chest
-  if (!G.won && Math.hypot(G.pos.x - exitPos.x, G.pos.y - exitPos.z) < 1.9) win();
-  if (G.won && G.chestAnim < 1) { G.chestAnim = Math.min(1, G.chestAnim + dt * 1.2); chestLid.rotation.x = -1.9 * G.chestAnim; chestGlow.material.opacity = 0.6 + G.chestAnim; chestGlow.scale.setScalar(2.2 + G.chestAnim * 1.5); }
+  // chest: a bonus when there is a hall, the exit when there is not
+  if (chest && !G.chestOpen && Math.hypot(G.pos.x - chest.position.x, G.pos.y - chest.position.z) < 1.9) {
+    G.chestOpen = true; sfx.chest(); vib(30);
+    if (hall) { save.coins += 50; G.chestBonus = 50; persist(); toast('Treasure chest · +50 coins', 2200); } else win();
+  }
+  if (!G.won && hall && Math.hypot(G.pos.x - exitPos.x, G.pos.y - exitPos.z) < 2.6) win();
+  if (hall) {
+    if (G.won && hall.open < 1) { hall.open = Math.min(1, hall.open + dt * 0.45); const e = 1 - Math.pow(1 - hall.open, 3); hall.doors.forEach((d) => { d.hinge.rotation.y = d.sd * 1.45 * e; }); }
+    hall.fires.forEach((fi) => { const k = 1 + Math.sin(G.time * 7 + fi.ph) * 0.08 + Math.sin(G.time * 13 + fi.ph) * 0.04; fi.fs.scale.set(1.6 * k, 2.4 * k, 1); fi.pl.intensity = 70 * k; });
+    const ih = inHall(); scene.fog.far += ((ih ? 70 : 34) - scene.fog.far) * Math.min(1, dt * 2); scene.fog.near += ((ih ? 16 : 7) - scene.fog.near) * Math.min(1, dt * 2);
+  }
+  if (chest && G.chestOpen && G.chestAnim < 1) { G.chestAnim = Math.min(1, G.chestAnim + dt * 1.2); chestLid.rotation.x = -1.9 * G.chestAnim; chestGlow.material.opacity = 0.6 + G.chestAnim; chestGlow.scale.setScalar(2.2 + G.chestAnim * 1.5); }
   // hints
   if (G.compassT > 0) {
     G.compassT -= dt; $('compass').classList.toggle('on', G.compassT > 0);
@@ -740,4 +846,4 @@ function loop() {
   else if (current === "hero" && veer) { veer.rotation.y += dt * 0.4; pose(dt, 0); renderer.render(heroScene, heroCam); }
 }
 loop();
-window.__bb = { G, save, startLevel, show, get veer() { return veer; }, bones, THREE, get scene() { return scene; }, get L() { return L; }, get braziers() { return braziers; } }; // for testing
+window.__bb = { G, save, startLevel, show, get veer() { return veer; }, bones, THREE, get scene() { return scene; }, get L() { return L; }, get braziers() { return braziers; }, get hall() { return hall; }, get exitPos() { return exitPos; } }; // for testing

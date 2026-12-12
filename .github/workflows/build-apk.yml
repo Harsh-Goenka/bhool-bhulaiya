@@ -14,6 +14,18 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Download the ElevenLabs sounds (first build only) and save them in the repo
+        run: |
+          mkdir -p web/sfx; new=0
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            if [ ! -s "web/sfx/$name.mp3" ]; then curl -fsSL "$url" -o "web/sfx/$name.mp3" && new=1 || echo "could not fetch $name"; fi
+          done < sfx-sources.txt
+          ls -la web/sfx
+          if [ "$new" = 1 ]; then
+            git config user.name "github-actions"; git config user.email "actions@github.com"
+            git add web/sfx && git commit -m "Add game sounds [skip ci]" && git push || true
+          fi
       - name: Copy the web game into the app
         run: |
           mkdir -p web-assets/www
