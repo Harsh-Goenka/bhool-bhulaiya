@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e0b0a">
+<title>Bhool Bhulaiya</title>
+<meta name="claude:search" content="A dark 3D maze game for phones played in landscape. Guide Veer with a lantern through a torchlit catacomb, leave chalk marks, use hints and escape before the lamp oil runs out. Gothic Indian horror look, like a third-person labyrinth puzzle.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-coin" viewBox="0 0 24 24"><g fill="none" stroke="#ffcf6b" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/></g></symbol>
+<symbol id="i-soul" viewBox="0 0 24 24"><path fill="none" stroke="#b892ff" stroke-width="1.8" stroke-linejoin="round" d="M12 3c3 4 6 6.5 6 10.5a6 6 0 0 1-12 0c0-3 1.8-5 3-7 .8 1.8 1.8 2.8 3 3 .2-2.2 0-4.3 0-6.5z"/></symbol>
+<symbol id="i-diya" viewBox="0 0 24 24"><g fill="none" stroke="#ff9a3c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h14a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M17 13.5l4-2.5"/><path d="M10 10c1.4-1.6 1.4-3.2 0-5.5-1.4 2.3-1.4 3.9 0 5.5z"/></g></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="#eadfc8" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="#eadfc8" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></g></symbol>
+<symbol id="i-hood" viewBox="0 0 24 24"><g fill="none" stroke="#eadfc8" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3a5 5 0 0 0-5 5v3l-2.5 9h15L17 11V8a5 5 0 0 0-5-5z"/><path d="M9.5 10.5h5"/></g></symbol>
+<symbol id="i-daily" viewBox="0 0 24 24"><g fill="none" stroke="#ff9a3c" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></g></symbol>
+<symbol id="i-chalk" viewBox="0 0 24 24"><g fill="none" stroke="#ff9a3c" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20l4.5-1L19.5 8 16 4.5 5 15.5 4 20z"/><path d="M14 6.5l3.5 3.5"/></g></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="#eadfc8" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+<symbol id="i-feet" viewBox="0 0 24 24"><g fill="none" stroke="#ff9a3c" stroke-width="1.8"><path d="M8 4c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5z"/><path d="M16 10c2 0 3 2 3 4.5S18 19 16 19s-3-2-3-4.5 1-4.5 3-4.5z"/></g></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path fill="none" stroke="#eadfc8" stroke-width="2" stroke-linecap="round" d="M8.5 5v14M15.5 5v14"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="#6b5a4c" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="#eadfc8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5l11 7-11 7z"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></g></symbol>
+<symbol id="i-map2" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></g></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></symbol>
+<symbol id="i-skull" viewBox="0 0 24 24"><g fill="none" stroke="#e0483c" stroke-width="1.8"><path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.2 4.4 3 5.5V20h10v-3.5c1.8-1.1 3-2.9 3-5.5a8 8 0 0 0-8-8z"/><circle cx="9" cy="11.5" r="1.6"/><circle cx="15" cy="11.5" r="1.6"/></g></symbol>
+</defs>
+</svg>
+
+<canvas id="gl"></canvas>
+
+<section id="splash" class="screen on">
+<div class="mid"><h1>Bhool Bhulaiya</h1><div class="dust">The labyrinth that eats memories</div><div class="bar"><i id="loadbar"></i></div><div class="dust" id="loadtxt">Lighting the lantern…</div></div>
+</section>
+
+<section id="story" class="screen">
+<div class="fill" id="storyImg"></div><div class="shade"></div>
+<button id="skip" class="chip pe">Skip <svg class="icon"><use href="#i-next"/></svg></button>
+<div class="text"><p id="storyText"></p><div class="row"><div class="dots" id="storyDots"></div><span class="dust">Tap to continue</span></div></div>
+</section>
+
+<section id="home" class="screen">
+<div class="fill" style="background-image:url(img/bg_home.jpg)"></div>
+<div class="fill" style="background:linear-gradient(90deg,rgba(14,11,10,.92) 0%,rgba(14,11,10,.5) 38%,rgba(14,11,10,0) 60%)"></div>
+<div class="topbar"><div class="row" id="wallet"></div><button class="sq" id="toSettings" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button></div>
+<div class="left">
+<div><h1>Bhool Bhulaiya</h1><div class="dust">The labyrinth that eats memories</div></div>
+<button class="btn primary" id="continue"><b>Continue</b><span id="contSub">Chapter 1 · Level 1 · The Catacombs</span></button>
+<div class="tiles">
+<button class="tile" id="toMap"><svg class="icon"><use href="#i-map"/></svg>Map</button>
+<button class="tile" id="toHero"><svg class="icon"><use href="#i-hood"/></svg>Hero</button>
+<button class="tile" id="toDaily"><svg class="icon"><use href="#i-daily"/></svg>Daily</button>
+</div>
+</div>
+<div class="foot dust" id="homeFoot">Kabir has been gone 1 night</div>
+</section>
+
+<section id="map" class="screen">
+<div class="fill" style="background-image:url(img/bg_map_ch1.jpg)"></div>
+<div class="topbar"><div class="row"><button class="sq back" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><div><div class="dust" style="font-size:calc(var(--u)*2.9);letter-spacing:.08em">CHAPTER 1 OF 3</div><h2 style="font-size:calc(var(--u)*7)">The Catacombs</h2></div></div><div class="chip"><svg class="icon" style="fill:#ff9a3c"><use href="#i-star"/></svg><span id="starTotal">0 / 30</span></div></div>
+<div id="nodes"></div>
+<div class="info panel"><div class="col" style="gap:4px"><div class="row" style="font-weight:800"><span id="infoLvl">Level 1</span><span class="row dust" style="gap:5px"><svg class="icon"><use href="#i-chalk"/></svg><span id="infoMarks"></span></span><span class="row dust" style="gap:5px"><svg class="icon"><use href="#i-diya"/></svg><span id="infoOil"></span></span></div><span class="dust" style="font-size:calc(var(--u)*2.9)" id="infoTip">Tip: the same skull pile appears in more than one place. Trust your chalk.</span></div><button class="btn primary" id="enter"><svg class="icon"><use href="#i-play"/></svg>Enter</button></div>
+</section>
+
+<section id="hero" class="screen">
+<div class="topbar"><div class="row"><button class="sq back" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><div><div class="dust" style="font-size:calc(var(--u)*2.9);letter-spacing:.08em">THE LANTERN BEARER</div><h2 style="font-size:calc(var(--u)*7)">Veer</h2></div></div><div class="chip"><svg class="icon"><use href="#i-soul"/></svg><span id="soulCount">0</span></div></div>
+<div class="right">
+<div class="prow" style="border-color:#8a5a2a"><div class="ic"><svg class="icon"><use href="#i-feet"/></svg></div><div class="t"><b>Power slot</b><span>Empty. Defeat the Gatekeeper at Level 10 to make your first pact.</span></div></div>
+<div class="prow"><div class="ic" style="background-image:url(img/demon_hadda.jpg)"></div><div class="t"><b>Hadda, the Bone Warden</b><span>Waits at the end of Chapter 1 · offers Ember Trail or Oil Hoard</span></div><svg class="icon"><use href="#i-lock"/></svg></div>
+<div class="prow"><div class="ic" style="background-image:url(img/demon_vetaal.jpg)"></div><div class="t"><b>The Vetaal</b><span>Chapter 2 · Whisper or Ghost Chalk</span></div><svg class="icon"><use href="#i-lock"/></svg></div>
+<div class="prow"><div class="ic" style="background-image:url(img/demon_pishach.jpg)"></div><div class="t"><b>Pishach of the Well</b><span>Chapter 3 · Wall Sight or True Eye</span></div><svg class="icon"><use href="#i-lock"/></svg></div>
+</div>
+</section>
+
+<section id="settings" class="screen">
+<div class="fill" style="background:var(--bg)"></div>
+<div class="topbar"><div class="row"><button class="sq back" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><h2 style="font-size:calc(var(--u)*7)">Settings</h2></div></div>
+<div class="grid">
+<div class="srow"><label for="sSfx">Sound effects</label><input id="sSfx" type="range" min="0" max="100"></div>
+<div class="srow"><span class="l">Graphics</span><div class="seg" id="sGfx"><button data-v="low">Low</button><button data-v="high">High</button></div></div>
+<div class="srow"><label for="sMus">Ambience</label><input id="sMus" type="range" min="0" max="100"></div>
+<div class="srow"><span class="l">Battery saver (30 fps)</span><button class="tog" id="sBat" aria-label="Battery saver"></button></div>
+<div class="srow"><label for="sCam">Camera sensitivity</label><input id="sCam" type="range" min="20" max="200"></div>
+<div class="srow"><span class="l">Vibration</span><button class="tog" id="sVib" aria-label="Vibration"></button></div>
+<div class="srow"><span class="l">Replay the story</span><button class="btn stone" id="sStory" style="height:36px;min-height:36px">Play</button></div>
+<div class="srow"><span class="l">Reset progress</span><button class="btn red" id="sReset" style="height:36px;min-height:36px">Reset</button></div>
+</div>
+</section>
+
+<div id="hud">
+<div id="oil" class="pe"><svg class="icon"><use href="#i-diya"/></svg><div class="bar"><i id="oilbar" style="width:100%"></i></div><b id="oiltime">2:30</b></div>
+<div id="lvlname">Chapter 1 · Level 1</div>
+<button id="pauseBtn" class="sq pe" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
+<div id="stick" class="pe"><div id="ring"><div id="knob"></div></div></div>
+<div id="look" class="pe"></div>
+<svg id="compass" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="rgba(14,11,10,.6)" stroke="#ff9a3c" stroke-width="2"/><path id="needle" d="M50 12 L62 56 L50 48 L38 56 Z" fill="#ff9a3c"/></svg>
+<canvas id="minimap" width="300" height="300"></canvas>
+<div id="actions">
+<div class="row" style="align-items:flex-end">
+<div class="act pe"><button id="hintBtn" aria-label="Hint"><svg class="icon" style="width:45%;height:45%"><use href="#i-eye"/></svg><span class="badge" id="hintBadge">1</span></button>Hint</div>
+</div>
+<div class="act pe"><button id="chalkBtn" aria-label="Chalk mark"><svg class="icon" style="width:45%;height:45%"><use href="#i-chalk"/></svg><span class="badge" id="chalkBadge">9</span></button>Chalk</div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="mCard"><div class="card panel">
+<div class="dust" style="letter-spacing:.08em">CHAPTER 1 · THE CATACOMBS</div><h2 style="font-size:calc(var(--u)*9)" id="cardTitle">Level 1</h2>
+<div class="stats"><div class="stat"><span>Chalk marks</span><b id="cardMarks">9</b></div><div class="stat"><span>Lamp oil</span><b id="cardOil">2:30</b></div><div class="stat"><span>Goal</span><b>Find the chest</b></div></div>
+<div class="dust">Drag on the left to walk · swipe on the right to look · tap Chalk to mark a wall</div>
+<div class="row"><button class="btn primary" id="cardGo"><svg class="icon"><use href="#i-play"/></svg>Enter the labyrinth</button><button class="btn stone" id="cardBack">Back</button></div>
+</div></div>
+
+<div class="modal" id="mPause"><div class="card panel" style="width:min(80vw,calc(var(--u)*120))">
+<h2 style="font-size:calc(var(--u)*8)">Paused</h2>
+<button class="btn primary" id="pResume"><svg class="icon"><use href="#i-play"/></svg>Resume</button>
+<div class="row"><button class="btn stone" id="pRestart" style="flex:1"><svg class="icon"><use href="#i-replay"/></svg>Restart</button><button class="btn stone" id="pLeave" style="flex:1"><svg class="icon"><use href="#i-map2"/></svg>Leave to map</button></div>
+</div></div>
+
+<div class="modal" id="mHint"><div class="card panel" style="width:min(86vw,calc(var(--u)*150))">
+<h2 style="font-size:calc(var(--u)*8)">Need a hint?</h2>
+<button class="prow" id="hCompass" style="text-align:left"><div class="ic"><svg class="icon"><use href="#i-eye"/></svg></div><div class="t"><b>Compass</b><span>Points toward the exit for 5 seconds · free once per level</span></div><b id="hCompassTag" style="color:var(--torch)">Free</b></button>
+<button class="prow" id="hFeet" style="text-align:left"><div class="ic"><svg class="icon"><use href="#i-feet"/></svg></div><div class="t"><b>Footprints</b><span>Glowing steps show the right path for the next 2 turns</span></div><b class="row" style="gap:4px;color:var(--bone)"><svg class="icon" style="width:18px;height:18px"><use href="#i-play"/></svg>Ad</b></button>
+<button class="prow" id="hMap" style="text-align:left"><div class="ic"><svg class="icon"><use href="#i-map"/></svg></div><div class="t"><b>Map glimpse</b><span>See the whole maze and where you are for 3 seconds</span></div><b class="row" style="gap:4px;color:var(--bone)"><svg class="icon" style="width:18px;height:18px"><use href="#i-play"/></svg>Ad</b></button>
+<button class="btn stone" id="hClose">Close</button>
+</div></div>
+
+<div class="modal" id="mWin"><div class="row" style="width:min(96vw,calc(var(--u)*205));gap:calc(var(--u)*3)">
+<div class="col" style="align-items:center;width:34%"><canvas id="chestCanvas" width="320" height="300" style="width:100%"></canvas><div style="color:#ffcf6b;font-weight:800;letter-spacing:.06em" id="chestName">IRON CHEST</div></div>
+<div class="card panel" style="flex:1;width:auto">
+<div class="row" style="justify-content:space-between"><div><div class="dust" style="letter-spacing:.08em">CHAPTER 1 · LEVEL 1</div><h2 style="font-size:calc(var(--u)*10)">Escaped</h2></div><div class="stars" id="winStars" style="gap:4px"></div></div>
+<div class="stats"><div class="stat"><span>Time</span><b id="wTime">0:00</b></div><div class="stat"><span>Oil left</span><b id="wOil">0%</b></div><div class="stat"><span>Marks left</span><b id="wMarks">0</b></div><div class="stat"><span>Coins</span><b id="wCoins" style="color:#ffcf6b">+0</b></div></div>
+<div class="row"><canvas id="pathCanvas" width="200" height="200" style="width:calc(var(--u)*26);height:calc(var(--u)*26);border-radius:10px;background:#120d0b;border:1px solid var(--line)"></canvas><div class="col" style="gap:6px;flex:1"><b>Your path</b><span class="dust" id="wPathTxt"></span><div class="row"><button class="btn stone" id="wDouble" style="height:40px;min-height:40px"><svg class="icon"><use href="#i-play"/></svg>Double coins</button></div></div></div>
+<div class="row"><button class="btn primary" id="wNext"><svg class="icon"><use href="#i-next"/></svg>Next level</button><button class="btn stone" id="wReplay"><svg class="icon"><use href="#i-replay"/></svg>Replay</button><button class="btn stone" id="wMap"><svg class="icon"><use href="#i-map2"/></svg>Map</button></div>
+</div></div></div>
+
+<div class="modal" id="mDied"><div class="col" style="align-items:center;gap:calc(var(--u)*3);text-align:center">
+<svg viewBox="0 0 160 170" style="width:calc(var(--u)*30)" aria-hidden="true"><path d="M80 18c-6 10 6 16 0 26s6 14 0 22" fill="none" stroke="#6b5a4c" stroke-width="3" stroke-linecap="round" opacity=".7"/><path d="M58 80h44l6 60H52z" fill="#1a1412" stroke="#5a4636" stroke-width="3"/><path d="M54 80h52M50 140h60" stroke="#7a5a3a" stroke-width="4" stroke-linecap="round"/><path d="M70 70a10 10 0 0 1 20 0" fill="none" stroke="#7a5a3a" stroke-width="3"/></svg>
+<h2 style="font-size:calc(var(--u)*9)">Your lamp went out</h2>
+<div class="dust">The labyrinth took the memory of this path.</div>
+<div class="row"><button class="btn primary" id="dMore"><svg class="icon"><use href="#i-play"/></svg>+1 minute of oil</button><button class="btn stone" id="dRetry"><svg class="icon"><use href="#i-replay"/></svg>Retry · costs 1 diya</button></div>
+<button class="btn stone" id="dLeave" style="background:none;border:0">Leave to map</button>
+</div></div>
+
+<div class="modal" id="adfake"><div class="col" style="align-items:center;text-align:center"><h2 style="font-size:calc(var(--u)*7)">Ad plays here</h2><div class="dust">In the real game a rewarded video ad plays for a few seconds.</div><div class="bar"><i id="adbar"></i></div></div></div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
