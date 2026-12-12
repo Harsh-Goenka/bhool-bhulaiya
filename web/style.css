@@ -105,3 +105,10 @@ input[type=range]{width:40%;accent-color:var(--torch);height:30px}
 .stat{flex:1;padding:calc(var(--u)*2) calc(var(--u)*2.6);border-radius:calc(var(--u)*2.6);background:#120d0b;border:1px solid var(--line)}
 .stat span{display:block;color:var(--dust);font-size:calc(var(--u)*2.9)}.stat b{font-weight:800;font-size:calc(var(--u)*4)}
 #adfake{z-index:60}
+#mHint .prow{min-height:calc(var(--u)*11.5);padding:calc(var(--u)*1.4) calc(var(--u)*3)}#mHint .prow .ic{width:calc(var(--u)*8.5);height:calc(var(--u)*8.5)}#mHint .btn{height:calc(var(--u)*10)}
+.riddlebox{padding:calc(var(--u)*2.6) calc(var(--u)*3.4);border-radius:calc(var(--u)*2.6);background:linear-gradient(180deg,#221a12,#160f0b);border:1px solid #6b4a22}
+.riddlebox p,.rtext{margin:0;white-space:pre-line;font:700 calc(var(--u)*4) /1.4 Cinzel,serif;color:#f0dfc0}
+.rlabel{font-size:calc(var(--u)*2.8);letter-spacing:.1em;color:var(--torch);font-weight:800;margin-bottom:4px}
+.riddlecard{width:min(88vw,calc(var(--u)*165));text-align:center;align-items:center;border-color:#6b4a22;background:radial-gradient(circle at 50% 0%,#2a1c12,#140e0b 70%)}
+.riddlecard .rtext{font-size:calc(var(--u)*5)}
+#mCard .card{gap:calc(var(--u)*2.4)}
