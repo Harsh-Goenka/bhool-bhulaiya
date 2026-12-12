@@ -10,11 +10,51 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import androidx.annotation.NonNull;
 import androidx.webkit.WebViewAssetLoader;
+import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 
 // Full-screen landscape WebView that runs the game from the app's own assets (works offline).
 public class MainActivity extends Activity {
     private WebView web;
+    // Rewarded ad unit. This is Google's TEST unit: replace it with your own rewarded unit ID from AdMob before publishing.
+    private static final String REWARDED_ID = "ca-app-pub-3940256099942544/5224354917";
+    private RewardedAd rewarded;
+    private boolean loading = false, earned = false;
+
+    private void loadRewarded() {
+        if (loading || rewarded != null) return;
+        loading = true;
+        RewardedAd.load(this, REWARDED_ID, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
+            @Override public void onAdLoaded(@NonNull RewardedAd ad) { rewarded = ad; loading = false; }
+            @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { rewarded = null; loading = false; }
+        });
+    }
+    private void sendResult(boolean ok) { web.post(() -> web.evaluateJavascript("window.bbAdResult && window.bbAdResult(" + ok + ")", null)); }
+
+    // the game calls window.BBAds.isReady() / show() / load()
+    public class Ads {
+        @JavascriptInterface public boolean isReady() { return rewarded != null; }
+        @JavascriptInterface public void load() { runOnUiThread(MainActivity.this::loadRewarded); }
+        @JavascriptInterface public void show() {
+            runOnUiThread(() -> {
+                if (rewarded == null) { sendResult(false); loadRewarded(); return; }
+                earned = false;
+                rewarded.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override public void onAdDismissedFullScreenContent() { rewarded = null; sendResult(earned); loadRewarded(); hideBars(); }
+                    @Override public void onAdFailedToShowFullScreenContent(@NonNull AdError e) { rewarded = null; sendResult(false); loadRewarded(); }
+                });
+                rewarded.show(MainActivity.this, item -> earned = true);
+            });
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,8 +76,10 @@ public class MainActivity extends Activity {
                 return loader.shouldInterceptRequest(request.getUrl());
             }
         });
+        web.addJavascriptInterface(new Ads(), "BBAds");
         setContentView(web);
         hideBars();
+        MobileAds.initialize(this, status -> loadRewarded());
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
     }
 

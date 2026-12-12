@@ -31,6 +31,12 @@
 <symbol id="i-map2" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></g></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></symbol>
 <symbol id="i-scroll" viewBox="0 0 24 24"><g fill="none" stroke="#eadfc8" stroke-width="1.8" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4z"/><path d="M6 4a2 2 0 0 0-2 2v2h2"/><path d="M9 9h7M9 12h7M9 15h4"/></g></symbol>
+<symbol id="i-jump" viewBox="0 0 24 24"><g fill="none" stroke="#eadfc8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13l6-6 6 6"/><path d="M6 19l6-6 6 6"/></g></symbol>
+<symbol id="i-duck" viewBox="0 0 24 24"><g fill="none" stroke="#eadfc8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5l6 6 6-6"/><path d="M4 19h16"/></g></symbol>
+<symbol id="i-stone" viewBox="0 0 24 24"><path fill="none" stroke="#eadfc8" stroke-width="1.8" stroke-linejoin="round" d="M6 9.5 10 6l6 .8 3.2 4.2-1 5.5L13 19l-5.4-1.2L4.6 14z"/></symbol>
+<symbol id="i-sword" viewBox="0 0 24 24"><g fill="none" stroke="#eadfc8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 3l-9.5 9.5"/><path d="M19 3v4l-8 8"/><path d="M7 13l4 4M5 19l3-3M8.5 14.5l-3.5 3.5"/></g></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10C19.5 15.4 12 20 12 20z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="#eadfc8" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5V14"/><circle cx="12" cy="17" r=".6" fill="#eadfc8"/></g></symbol>
 <symbol id="i-skull" viewBox="0 0 24 24"><g fill="none" stroke="#e0483c" stroke-width="1.8"><path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.2 4.4 3 5.5V20h10v-3.5c1.8-1.1 3-2.9 3-5.5a8 8 0 0 0-8-8z"/><circle cx="9" cy="11.5" r="1.6"/><circle cx="15" cy="11.5" r="1.6"/></g></symbol>
 </defs>
 </svg>
@@ -57,7 +63,7 @@
 <div class="tiles">
 <button class="tile" id="toMap"><svg class="icon"><use href="#i-map"/></svg>Map</button>
 <button class="tile" id="toHero"><svg class="icon"><use href="#i-hood"/></svg>Hero</button>
-<button class="tile" id="toDaily"><svg class="icon"><use href="#i-daily"/></svg>Daily</button>
+<button class="tile" id="toGuide"><svg class="icon"><use href="#i-help"/></svg>How to play</button>
 </div>
 </div>
 <div class="foot dust" id="homeFoot">Kabir has been gone 1 night</div>
@@ -80,6 +86,14 @@
 </div>
 </section>
 
+<section id="guide" class="screen">
+<div class="fill" style="background:radial-gradient(circle at 30% 0%,#2a1c12,#0e0b0a 70%)"></div>
+<div class="topbar"><div class="row"><button class="sq" id="guideBack" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><h2 style="font-size:calc(var(--u)*7)">How to play</h2></div></div>
+<div class="guide">
+<div class="gtabs" id="gTabs"></div>
+<div class="gpage panel" id="gPage"></div>
+</div>
+</section>
 <section id="settings" class="screen">
 <div class="fill" style="background:var(--bg)"></div>
 <div class="topbar"><div class="row"><button class="sq back" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><h2 style="font-size:calc(var(--u)*7)">Settings</h2></div></div>
@@ -96,28 +110,28 @@
 </section>
 
 <div id="hud">
-<div id="oil" class="pe"><svg class="icon"><use href="#i-diya"/></svg><div class="bar"><i id="oilbar" style="width:100%"></i></div><b id="oiltime">2:30</b></div>
-<div id="lvlname">Chapter 1 · Level 1</div>
-<button id="pauseBtn" class="sq pe" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
-<div id="stick" class="pe"><div id="ring"><div id="knob"></div></div></div>
 <div id="look" class="pe"></div>
-<svg id="compass" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="rgba(14,11,10,.6)" stroke="#ff9a3c" stroke-width="2"/><path id="needle" d="M50 12 L62 56 L50 48 L38 56 Z" fill="#ff9a3c"/></svg>
+<div id="stick" class="pe"><div id="ring"><div id="runRing"><span>RUN</span></div><div id="knob"></div></div></div>
+<div id="topL"><div id="oil"><svg class="icon"><use href="#i-diya"/></svg><div class="bar"><i id="oilbar" style="width:100%"></i></div><b id="oiltime">2:30</b></div><div id="hearts"></div></div>
+<div id="lvlname">Chapter 1 · Level 1</div>
+<div id="topR"><button id="hintBtn" class="sq pe" aria-label="Hint"><svg class="icon"><use href="#i-eye"/></svg></button><button id="pauseBtn" class="sq pe" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button></div>
+<div id="tip"></div>
 <canvas id="minimap" width="300" height="300"></canvas>
 <div id="actions">
-<div class="row" style="align-items:flex-end">
-<div class="act pe"><button id="riddleBtn" aria-label="Riddle"><svg class="icon" style="width:45%;height:45%"><use href="#i-scroll"/></svg></button>Riddle</div>
-<div class="act pe"><button id="hintBtn" aria-label="Hint"><svg class="icon" style="width:45%;height:45%"><use href="#i-eye"/></svg><span class="badge" id="hintBadge">1</span></button>Hint</div>
-</div>
+<div class="act pe" id="ctxWrap"><button id="ctxBtn" aria-label="Use"><svg class="icon" style="width:45%;height:45%"><use id="ctxIcon" href="#i-stone"/></svg><span class="badge" id="ctxBadge">0</span></button><span id="ctxLabel">Throw</span></div>
 <div class="act pe"><button id="chalkBtn" aria-label="Chalk mark"><svg class="icon" style="width:45%;height:45%"><use href="#i-chalk"/></svg><span class="badge" id="chalkBadge">9</span></button>Chalk</div>
+<div class="act pe"><button id="slideBtn" aria-label="Duck or slide"><svg class="icon" style="width:45%;height:45%"><use href="#i-duck"/></svg></button>Duck</div>
+<div class="act pe big"><button id="jumpBtn" aria-label="Jump"><svg class="icon" style="width:45%;height:45%"><use href="#i-jump"/></svg></button>Jump</div>
 </div>
+<div id="fade"><b id="fadeTxt"></b></div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <div class="modal" id="mCard"><div class="card panel">
-<div class="dust" style="letter-spacing:.08em">CHAPTER 1 · THE CATACOMBS</div><h2 style="font-size:calc(var(--u)*9)" id="cardTitle">Level 1</h2>
-<div class="stats"><div class="stat"><span>Chalk marks</span><b id="cardMarks">9</b></div><div class="stat"><span>Lamp oil</span><b id="cardOil">2:30</b></div><div class="stat"><span>Goal</span><b>Find the chest</b></div></div>
-<div class="riddlebox"><div class="rlabel">The labyrinth's riddle · <span id="cardRiddleTitle"></span></div><p id="cardRiddle"></p></div>
+<div class="dust" style="letter-spacing:.08em" id="cardKicker">CHAPTER 1 · LEVEL 1</div><h2 style="font-size:calc(var(--u)*9)" id="cardTitle">The Bone Catacombs</h2>
+<div class="stats"><div class="stat"><span>Chalk marks</span><b id="cardMarks">9</b></div><div class="stat"><span>Lamp oil</span><b id="cardOil">2:30</b></div><div class="stat"><span>Lives</span><b>3</b></div></div>
+<div class="dust" id="cardNote" style="line-height:1.45"></div>
 <div class="row"><button class="btn primary" id="cardGo"><svg class="icon"><use href="#i-play"/></svg>Enter the labyrinth</button><button class="btn stone" id="cardBack">Back</button></div>
 </div></div>
 
@@ -125,19 +139,18 @@
 <div class="rlabel">THE LABYRINTH WHISPERS A RIDDLE</div>
 <h2 id="rdTitle" style="font-size:calc(var(--u)*7.5)"></h2>
 <p id="rdText" class="rtext"></p>
-<div class="dust" style="font-size:calc(var(--u)*2.9)">Its answer is the way out. You can read it again anytime from the Riddle button.</div>
+<div class="dust" style="font-size:calc(var(--u)*2.9);color:#e0a070">Read it well. Once you take your first step, the riddle fades forever.</div>
 <button class="btn primary" id="rdGo">I will remember</button>
 </div></div>
 
 <div class="modal" id="mPause"><div class="card panel" style="width:min(80vw,calc(var(--u)*120))">
 <h2 style="font-size:calc(var(--u)*8)">Paused</h2>
-<button class="btn primary" id="pResume"><svg class="icon"><use href="#i-play"/></svg>Resume</button>
+<button class="btn primary" id="pResume"><svg class="icon"><use href="#i-play"/></svg>Resume</button><button class="btn stone" id="pGuide"><svg class="icon"><use href="#i-help"/></svg>How to play</button>
 <div class="row"><button class="btn stone" id="pRestart" style="flex:1"><svg class="icon"><use href="#i-replay"/></svg>Restart</button><button class="btn stone" id="pLeave" style="flex:1"><svg class="icon"><use href="#i-map2"/></svg>Leave to map</button></div>
 </div></div>
 
 <div class="modal" id="mHint"><div class="card panel" style="width:min(86vw,calc(var(--u)*150));gap:calc(var(--u)*2)">
 <h2 style="font-size:calc(var(--u)*7)">Need a hint?</h2>
-<button class="prow" id="hCompass" style="text-align:left"><div class="ic"><svg class="icon"><use href="#i-eye"/></svg></div><div class="t"><b>Compass</b><span>Points toward the exit for 5 seconds · free once per level</span></div><b id="hCompassTag" style="color:var(--torch)">Free</b></button>
 <button class="prow" id="hFeet" style="text-align:left"><div class="ic"><svg class="icon"><use href="#i-feet"/></svg></div><div class="t"><b>Footprints</b><span>Glowing steps show the right path for the next 2 turns</span></div><b id="hFeetTag" style="color:var(--torch)">Ad</b></button>
 <button class="prow" id="hMap" style="text-align:left"><div class="ic"><svg class="icon"><use href="#i-map"/></svg></div><div class="t"><b>Map glimpse</b><span>See the whole maze and where you are for 3 seconds</span></div><b id="hMapTag" style="color:var(--torch)">Ad</b></button>
 <button class="prow" id="hChalk" style="text-align:left"><div class="ic"><svg class="icon"><use href="#i-chalk"/></svg></div><div class="t"><b>Extra chalk ×3</b><span>Three more marks for this level</span></div><b id="hChalkTag" style="color:var(--torch)">40 coins</b></button>
@@ -147,17 +160,17 @@
 <div class="modal" id="mWin"><div class="row" style="width:min(96vw,calc(var(--u)*205));gap:calc(var(--u)*3)">
 <div class="col" style="align-items:center;width:34%"><div class="dust" style="letter-spacing:.12em;font-size:calc(var(--u)*2.6)">THE GATE OPENS</div><canvas id="chestCanvas" width="300" height="420" style="height:calc(var(--u)*56);width:auto"></canvas><div style="color:#ffcf6b;font-weight:800;letter-spacing:.06em;font-family:Cinzel,serif;text-align:center" id="chestName"></div><div class="dust" id="chestNote" style="text-align:center;font-size:calc(var(--u)*2.7)"></div></div>
 <div class="card panel" style="flex:1;width:auto">
-<div class="row" style="justify-content:space-between"><div><div class="dust" style="letter-spacing:.08em">CHAPTER 1 · LEVEL 1</div><h2 style="font-size:calc(var(--u)*10)">Escaped</h2></div><div class="stars" id="winStars" style="gap:4px"></div></div>
+<div class="row" style="justify-content:space-between"><div><div class="dust" style="letter-spacing:.08em" id="winKicker">CHAPTER 1 · LEVEL 1</div><h2 style="font-size:calc(var(--u)*10)">Escaped</h2></div><div class="stars" id="winStars" style="gap:4px"></div></div>
 <div class="stats"><div class="stat"><span>Time</span><b id="wTime">0:00</b></div><div class="stat"><span>Oil left</span><b id="wOil">0%</b></div><div class="stat"><span>Marks left</span><b id="wMarks">0</b></div><div class="stat"><span>Coins</span><b id="wCoins" style="color:#ffcf6b">+0</b></div></div>
 <div class="row"><canvas id="pathCanvas" width="200" height="200" style="width:calc(var(--u)*26);height:calc(var(--u)*26);border-radius:10px;background:#120d0b;border:1px solid var(--line)"></canvas><div class="col" style="gap:6px;flex:1"><b>Your path</b><span class="dust" id="wPathTxt"></span><div class="row"><button class="btn stone" id="wDouble" style="height:40px;min-height:40px"><svg class="icon"><use href="#i-play"/></svg>Double coins</button></div></div></div>
 <div class="row"><button class="btn primary" id="wNext"><svg class="icon"><use href="#i-next"/></svg>Next level</button><button class="btn stone" id="wReplay"><svg class="icon"><use href="#i-replay"/></svg>Replay</button><button class="btn stone" id="wMap"><svg class="icon"><use href="#i-map2"/></svg>Map</button></div>
 </div></div></div>
 
 <div class="modal" id="mDied"><div class="col" style="align-items:center;gap:calc(var(--u)*3);text-align:center">
-<svg viewBox="0 0 160 170" style="width:calc(var(--u)*30)" aria-hidden="true"><path d="M80 18c-6 10 6 16 0 26s6 14 0 22" fill="none" stroke="#6b5a4c" stroke-width="3" stroke-linecap="round" opacity=".7"/><path d="M58 80h44l6 60H52z" fill="#1a1412" stroke="#5a4636" stroke-width="3"/><path d="M54 80h52M50 140h60" stroke="#7a5a3a" stroke-width="4" stroke-linecap="round"/><path d="M70 70a10 10 0 0 1 20 0" fill="none" stroke="#7a5a3a" stroke-width="3"/></svg>
-<h2 style="font-size:calc(var(--u)*9)">Your lamp went out</h2>
-<div class="dust">The labyrinth took the memory of this path.</div>
-<div class="row"><button class="btn primary" id="dMore"><svg class="icon"><use href="#i-play"/></svg>+1 minute of oil</button><button class="btn stone" id="dRetry"><svg class="icon"><use href="#i-replay"/></svg>Retry · costs 1 diya</button></div>
+<h2 style="font-size:calc(var(--u)*9)" id="dTitle">You died</h2>
+<div class="dust" id="dWhy">The labyrinth took you.</div>
+<div id="dHearts" class="row" style="justify-content:center"></div>
+<div class="row"><button class="btn primary" id="dGo"><svg class="icon"><use href="#i-play"/></svg>Try again</button><button class="btn stone" id="dAd"><svg class="icon"><use href="#i-play"/></svg>Watch ad · +1 life</button></div>
 <button class="btn stone" id="dLeave" style="background:none;border:0">Leave to map</button>
 </div></div>
 
