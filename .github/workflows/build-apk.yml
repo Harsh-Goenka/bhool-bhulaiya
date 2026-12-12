@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,3 +25,16 @@ jobs:
         run: cp android/app/build/outputs/apk/debug/app-debug.apk BhoolBhulaiya-level1.apk
       - uses: actions/upload-artifact@v4
         with: { name: BhoolBhulaiya-apk, path: BhoolBhulaiya-level1.apk }
+      - name: Publish as a GitHub Release (download it on your phone from the Releases page)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Level 1 build ${{ github.run_number }}
+          files: BhoolBhulaiya-level1.apk
+      - name: Keep the latest APK on the apk-builds branch
+        run: |
+          mkdir /tmp/out && cp BhoolBhulaiya-level1.apk /tmp/out/
+          cd /tmp/out && git init -q && git checkout -q -b apk-builds
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -q -m "APK from build ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk-builds
